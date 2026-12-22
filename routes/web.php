@@ -1,0 +1,25 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+// Landing Page & Katalog Kelas
+Route::view('/', 'home.index')->name('home');
+Route::view('/courses', 'courses.index')->name('courses.index');
+Route::view('/courses/{slug}', 'courses.show')->name('courses.show');
+
+// Auth
+Route::view('/login', 'auth.login')->name('login');
+Route::view('/register', 'auth.register')->name('register');
+
+// Dashboard Siswa & Ruang Belajar
+Route::view('/dashboard', 'learning.dashboard')->name('dashboard');
+Route::view('/learn/{lessonId}', 'learning.watch')->name('learning.watch');
+
+// Verifikasi Sertifikat Publik
+Route::view('/verify', 'certificates.verify')->name('certificates.verify');
+
+Route::view('/mentor', 'mentor.index')->name('mentor.index');
