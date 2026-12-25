@@ -14,6 +14,8 @@ class Lesson extends Model
         'content',
         'duration_minutes',
         'order_index',
+        'attachment_path',
+        'attachment_name'
     ];
 
     public function section()

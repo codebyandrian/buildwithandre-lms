@@ -213,9 +213,10 @@
         }
 
         async function apiFetch(endpoint, options = {}) {
+            const isFormData = options.body instanceof FormData;
             const headers = {
                 'Accept': 'application/json',
-                'Content-Type': 'application/json',
+                ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
                 ...(options.headers || {})
             };
             const token = getToken();

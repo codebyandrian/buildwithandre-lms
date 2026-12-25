@@ -68,7 +68,7 @@
     <div class="bg-white rounded-[32px] max-w-lg w-full p-7 sm:p-8 shadow-2xl border border-slate-200/80 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between mb-5">
             <h3 id="modal-lesson-title" class="text-lg font-bold text-[#1D1D1F]">Tambah Materi Pembelajaran</h3>
-            <button onclick="closeModal('modal-lesson')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            <button onclick="closeModal('modal-lesson')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
         </div>
         <form onsubmit="submitLessonForm(event)" class="space-y-4">
             <input type="hidden" id="lesson-section-id">
@@ -80,7 +80,7 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-[#1D1D1F] mb-1.5">URL Video YouTube (Opsional)</label>
+                    <label class="block text-xs font-semibold text-[#1D1D1F] mb-1.5">URL Video / YouTube</label>
                     <input type="url" id="lesson-video-url" placeholder="Kosongkan jika khusus artikel teks"
                         class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3 text-sm focus:outline-none focus:border-[#0071E3]">
                 </div>
@@ -94,6 +94,12 @@
                 <label class="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Isi Materi / Artikel Pembahasan</label>
                 <textarea id="lesson-content" rows="6" required placeholder="Tulis penjelasan materi teknis secara lengkap di sini..."
                     class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3 text-sm focus:outline-none focus:border-[#0071E3]"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Lampiran File / Gambar (Opsional)</label>
+                <input type="file" id="lesson-attachment" accept=".pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.webp,.mp4"
+                    class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-2.5 text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#0071E3] file:text-white hover:file:bg-[#005BB5]">
+                <p class="text-[11px] text-[#6E6E73] mt-1">PDF, PPT, DOCX, JPG, PNG, atau WEBP, MP4 (maks. 50 MB).</p>
             </div>
             <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" onclick="closeModal('modal-lesson')" class="px-5 py-2.5 rounded-full bg-[#F5F7FA] text-[#6E6E73] text-xs font-semibold">Batal</button>

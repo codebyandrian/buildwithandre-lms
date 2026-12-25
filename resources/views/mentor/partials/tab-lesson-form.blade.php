@@ -46,6 +46,18 @@
             </div>
 
             <div>
+                <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Lampiran File / Gambar (Opsional)</label>
+                <input type="file" id="lesson-attachment"
+                    accept=".pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.webp,.mp4"
+                    class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3 text-sm text-[#1D1D1F] file:mr-4 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#0071E3] file:text-white hover:file:bg-[#005BB5] transition cursor-pointer">
+                <p class="text-[11px] text-[#6E6E73] mt-1.5">Format: PDF, PPT, PPTX, DOC, DOCX, JPG, PNG, atau WEBP, MP4 (maks. 50 MB).</p>
+
+                <div id="lesson-current-attachment" class="hidden mt-2 text-xs text-[#1D1D1F] bg-[#F5F7FA] border border-slate-200/70 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 mb-4">
+                <span>Lampiran saat ini: <strong id="lesson-current-attachment-name"></strong></span>
+                <a id="lesson-current-attachment-link" href="#" target="_blank" class="text-[#0071E3] font-semibold hover:underline shrink-0">Lihat File ↗</a>
+            </div>
+
+            <div>
                 <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Isi Materi / Artikel Pembahasan</label>
                 <textarea id="lesson-content" rows="12" required
                     placeholder="Tulis penjelasan materi teknis secara lengkap di sini..."

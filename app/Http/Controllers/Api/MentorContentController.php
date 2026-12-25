@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Section;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class MentorContentController extends Controller
@@ -61,13 +62,24 @@ class MentorContentController extends Controller
             'content' => 'nullable|string',
             'duration_minutes' => 'integer|min:1',
             'order_index' => 'integer|min:1',
+            'attachment' => 'nullable|file|mimes:pdf,ppt,pptx,doc,docx,jpg,jpeg,png,webp,mp4|max:51200',
         ]);
+
+        $attachmentPath = null;
+        $attachmentName = null;
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $attachmentPath = $file->store('lesson-materials', 'public');
+            $attachmentName = $file->getClientOriginalName();
+        }
 
         $lesson = Lesson::create([
             'section_id' => $section->id,
             'title' => $validated['title'],
             'slug' => Str::slug($validated['title']) . '-' . Str::lower(Str::random(5)),
             'video_url' => $validated['video_url'] ?? null,
+            'attachment_path' => $attachmentPath,
+            'attachment_name' => $attachmentName,
             'content' => $validated['content'] ?? null,
             'duration_minutes' => $validated['duration_minutes'] ?? 10,
             'order_index' => $validated['order_index'] ?? ($section->lessons()->count() + 1),
@@ -80,8 +92,13 @@ class MentorContentController extends Controller
         ], 201);
     }
 
-    public function updateSection(Request $request, \App\Models\Section $section)
+    public function updateSection(Request $request, Section $section)
     {
+        $course = $section->course;
+        if ($request->user()->role !== 'admin' && $course->mentor_id !== $request->user()->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
         ]);
@@ -91,46 +108,82 @@ class MentorContentController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Bab berhasil diperbarui.',
-            'data' => $section
+            'data' => $section,
         ]);
     }
 
-    public function destroySection(\App\Models\Section $section)
+    public function destroySection(Request $request, Section $section)
     {
+        $course = $section->course;
+        if ($request->user()->role !== 'admin' && $course->mentor_id !== $request->user()->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
+        // Hapus file lampiran di setiap lesson dalam bab ini terlebih dahulu
+        foreach ($section->lessons as $lesson) {
+            if ($lesson->attachment_path) {
+                Storage::disk('public')->delete($lesson->attachment_path);
+            }
+        }
+
         $section->lessons()->delete();
         $section->delete();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Bab dan seluruh materinya berhasil dihapus.'
+            'message' => 'Bab dan seluruh materinya berhasil dihapus.',
         ]);
     }
 
-    public function updateLesson(Request $request, \App\Models\Lesson $lesson)
+    public function updateLesson(Request $request, Lesson $lesson)
     {
+        $course = $lesson->section->course;
+        if ($request->user()->role !== 'admin' && $course->mentor_id !== $request->user()->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'video_url' => 'nullable|url',
             'duration_minutes' => 'required|integer|min:1',
             'content' => 'required|string',
+            'attachment' => 'nullable|file|mimes:pdf,ppt,pptx,doc,docx,jpg,jpeg,png,webp,mp4|max:51200',
         ]);
+
+        if ($request->hasFile('attachment')) {
+            if ($lesson->attachment_path) {
+                Storage::disk('public')->delete($lesson->attachment_path);
+            }
+            $file = $request->file('attachment');
+            $validated['attachment_path'] = $file->store('lesson-materials', 'public');
+            $validated['attachment_name'] = $file->getClientOriginalName();
+        }
 
         $lesson->update($validated);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Materi berhasil diperbarui.',
-            'data' => $lesson
+            'data' => $lesson,
         ]);
     }
 
-    public function destroyLesson(\App\Models\Lesson $lesson)
+    public function destroyLesson(Request $request, Lesson $lesson)
     {
+        $course = $lesson->section->course;
+        if ($request->user()->role !== 'admin' && $course->mentor_id !== $request->user()->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
+        if ($lesson->attachment_path) {
+            Storage::disk('public')->delete($lesson->attachment_path);
+        }
+
         $lesson->delete();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Materi berhasil dihapus.'
+            'message' => 'Materi berhasil dihapus.',
         ]);
     }
 }
