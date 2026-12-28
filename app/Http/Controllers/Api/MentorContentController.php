@@ -9,6 +9,7 @@ use App\Models\Section;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class MentorContentController extends Controller
 {
@@ -185,5 +186,84 @@ class MentorContentController extends Controller
             'status' => 'success',
             'message' => 'Materi berhasil dihapus.',
         ]);
+    }
+
+    // Import Materi (Lessons) secara massal dari file CSV ke dalam Bab
+    public function importLessonsCsv(Request $request, Section $section)
+    {
+        $course = $section->course;
+        if ($request->user()->role !== 'admin' && $course->mentor_id !== $request->user()->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $request->validate([
+            'file' => 'required|file|mimes:csv,txt|max:5120',
+        ]);
+
+        $file = $request->file('file');
+        $handle = fopen($file->getRealPath(), 'r');
+
+        if ($handle === false) {
+            return response()->json(['status' => 'error', 'message' => 'Gagal membuka file CSV.'], 422);
+        }
+
+        $header = fgetcsv($handle, 0, ',');
+        if (!$header) {
+            fclose($handle);
+            return response()->json(['status' => 'error', 'message' => 'File CSV kosong atau format tidak valid.'], 422);
+        }
+
+        // Normalisasi nama kolom header (trim, lowercase, hapus BOM UTF-8 jika ada)
+        $header = array_map(function ($col) {
+            return strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', $col)));
+        }, $header);
+
+        $imported = [];
+        $nextOrder = $section->lessons()->count() + 1;
+
+        DB::beginTransaction();
+        try {
+            while (($row = fgetcsv($handle, 0, ',')) !== false) {
+                if (count(array_filter($row, fn($v) => trim((string) $v) !== '')) === 0) {
+                    continue; // Lewati baris kosong
+                }
+
+                $data = array_combine($header, array_pad($row, count($header), null));
+                $title = trim((string) ($data['title'] ?? ''));
+
+                if ($title === '') {
+                    continue;
+                }
+
+                $lesson = Lesson::create([
+                    'section_id' => $section->id,
+                    'title' => $title,
+                    'slug' => Str::slug($title) . '-' . Str::lower(Str::random(5)),
+                    'video_url' => !empty(trim((string) ($data['video_url'] ?? ''))) ? trim($data['video_url']) : null,
+                    'content' => $data['content'] ?? null,
+                    'duration_minutes' => max(1, (int) ($data['duration_minutes'] ?? 10)),
+                    'order_index' => !empty($data['order_index']) ? (int) $data['order_index'] : $nextOrder++,
+                ]);
+
+                $imported[] = $lesson;
+            }
+
+            fclose($handle);
+            DB::commit();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => count($imported) . ' materi berhasil diimpor dari CSV.',
+                'data' => $imported,
+            ], 201);
+        } catch (\Throwable $e) {
+            fclose($handle);
+            DB::rollBack();
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan saat memproses file CSV: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

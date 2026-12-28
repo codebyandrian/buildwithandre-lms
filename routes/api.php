@@ -60,6 +60,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::put('/sections/{section}', [MentorContentController::class, 'updateSection']);
     Route::delete('/sections/{section}', [MentorContentController::class, 'destroySection']);
     Route::post('/sections/{section}/lessons', [MentorContentController::class, 'storeLesson']);
+    Route::post('/sections/{section}/lessons/import-csv', [MentorContentController::class, 'importLessonsCsv']);
     Route::match(['put', 'post'], '/lessons/{lesson}', [MentorContentController::class, 'updateLesson']);
     Route::delete('/lessons/{lesson}', [MentorContentController::class, 'destroyLesson']);
 });

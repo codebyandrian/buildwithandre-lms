@@ -53,8 +53,9 @@
                 <p class="text-[11px] text-[#6E6E73] mt-1.5">Format: PDF, PPT, PPTX, DOC, DOCX, JPG, PNG, atau WEBP, MP4 (maks. 50 MB).</p>
 
                 <div id="lesson-current-attachment" class="hidden mt-2 text-xs text-[#1D1D1F] bg-[#F5F7FA] border border-slate-200/70 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 mb-4">
-                <span>Lampiran saat ini: <strong id="lesson-current-attachment-name"></strong></span>
-                <a id="lesson-current-attachment-link" href="#" target="_blank" class="text-[#0071E3] font-semibold hover:underline shrink-0">Lihat File ↗</a>
+                    <span>Lampiran saat ini: <strong id="lesson-current-attachment-name"></strong></span>
+                    <a id="lesson-current-attachment-link" href="#" target="_blank" class="text-[#0071E3] font-semibold hover:underline shrink-0">Lihat File ↗</a>
+                </div>
             </div>
 
             <div>
@@ -74,6 +75,32 @@
                     Simpan Materi
                 </button>
             </div>
+        </form>
+    </div>
+
+    <!-- Kartu Import Materi Massal via CSV -->
+    <div id="lesson-csv-import-card" class="bg-white rounded-[32px] p-7 sm:p-10 border border-slate-200/70 shadow-[0_8px_30px_rgba(0,113,227,0.04)]">
+        <div class="border-b border-slate-100 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h3 class="text-lg font-bold text-[#1D1D1F] tracking-tight">Import Materi via CSV</h3>
+                <p class="text-xs text-[#6E6E73] mt-1">
+                    Unggah file <code>.csv</code> dengan kolom header:
+                    <code>title,video_url,content,duration_minutes,order_index</code>
+                </p>
+            </div>
+            <button type="button" onclick="downloadSampleLessonCsv()"
+                class="px-4 py-2 rounded-full bg-[#F5F7FA] hover:bg-slate-200/80 text-[#0071E3] text-xs font-semibold transition cursor-pointer w-fit shrink-0">
+                Unduh Template CSV
+            </button>
+        </div>
+
+        <form id="csv-lesson-import-form" onsubmit="submitLessonCsvImport(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <input type="file" id="lesson-csv-file" accept=".csv,text/csv" required
+                class="flex-1 rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3 text-sm text-[#1D1D1F] file:mr-4 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#0071E3] file:text-white hover:file:bg-[#005BB5] transition cursor-pointer">
+            <button type="submit" id="btn-submit-csv-lesson"
+                class="px-7 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+                Import CSV
+            </button>
         </form>
     </div>
 </section>
