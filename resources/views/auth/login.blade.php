@@ -87,7 +87,7 @@
     const token = getToken();
     const user = getUser();
     if (token && user) {
-        const target = (user.role === 'mentor' || user.role === 'admin') ? '/mentor' : '/dashboard';
+       const target = user.role === 'admin' ? '/admin' : (user.role === 'mentor' ? '/mentor' : '/dashboard');
         window.location.replace(target);
         return;
     }
@@ -142,7 +142,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         localStorage.setItem('bwa_token', json.data.access_token);
         localStorage.setItem('bwa_user', JSON.stringify(json.data.user));
         const role = json.data?.user?.role || json.user?.role;
-        window.location.href = (role === 'mentor' || role === 'admin') ? '/mentor' : '/dashboard';
+       window.location.href = role === 'admin' ? '/admin' : (role === 'mentor' ? '/mentor' : '/dashboard');
     } else {
         showToast(json.message || 'Email atau password salah.', 'error');
         btn.textContent = 'Masuk Sekarang';

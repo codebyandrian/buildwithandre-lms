@@ -23,3 +23,6 @@ Route::view('/learn/{lessonId}', 'learning.watch')->name('learning.watch');
 Route::view('/verify', 'certificates.verify')->name('certificates.verify');
 
 Route::view('/mentor', 'mentor.index')->name('mentor.index');
+
+// Admin Dashboard
+Route::view('/admin', 'admin.dashboard')->name('admin.dashboard');

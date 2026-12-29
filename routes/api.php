@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\LearningController;
 use App\Http\Controllers\Api\MentorContentController;
+use App\Http\Controllers\Api\AdminController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -63,4 +64,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/sections/{section}/lessons/import-csv', [MentorContentController::class, 'importLessonsCsv']);
     Route::match(['put', 'post'], '/lessons/{lesson}', [MentorContentController::class, 'updateLesson']);
     Route::delete('/lessons/{lesson}', [MentorContentController::class, 'destroyLesson']);
+    
+    // Admin Panel Routes
+    Route::prefix('admin')->group(function () {
+        Route::get('/dashboard', [AdminController::class, 'dashboard']);
+        Route::get('/categories', [AdminController::class, 'categories']);
+        Route::post('/categories', [AdminController::class, 'storeCategory']);
+        Route::put('/categories/{id}', [AdminController::class, 'updateCategory']);
+        Route::delete('/categories/{id}', [AdminController::class, 'destroyCategory']);
+        Route::get('/courses', [AdminController::class, 'courses']);
+        Route::delete('/courses/{id}', [AdminController::class, 'destroyCourse']);
+        Route::get('/students', [AdminController::class, 'students']);
+    });
 });
