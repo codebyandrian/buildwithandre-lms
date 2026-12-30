@@ -1,5 +1,44 @@
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<style>
+    /* Batasi tinggi area ketik Quill dan aktifkan scrollbar di dalam */
+    #lesson-content-editor .ql-editor {
+        min-height: 220px;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+
 @push('scripts')
     <script>
+        let lessonQuill = null;
+
+        function initLessonQuill() {
+            const editorEl = document.getElementById('lesson-content-editor');
+            if (!editorEl) return null;
+            if (lessonQuill) return lessonQuill;
+            if (typeof Quill === 'undefined') {
+                console.error('Quill JS belum termuat dari CDN!');
+                return null;
+            }
+
+            lessonQuill = new Quill('#lesson-content-editor', {
+                theme: 'snow',
+                placeholder: 'Tulis penjelasan materi teknis secara lengkap di sini...',
+                modules: {
+                    toolbar: [
+                        [{ header: [1, 2, 3, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        [{ align: [] }],
+                        [{ list: 'ordered' }, { list: 'bullet' }],
+                        ['blockquote', 'code-block', 'link'],
+                        ['clean']
+                    ]
+                }
+            });
+
+            return lessonQuill;
+        }
 
         function populateCurriculumDropdown() {
             const selectEl = document.getElementById('curriculum-course-select');
@@ -49,9 +88,10 @@
             document.getElementById('lesson-section-id').value = sectionId;
             document.getElementById('edit-lesson-id').value = '';
             document.getElementById('lesson-title').value = '';
+            document.getElementById('lesson-type').value = 'video';
             document.getElementById('lesson-video-url').value = '';
-            document.getElementById('lesson-duration').value = 10;
             document.getElementById('lesson-content').value = '';
+            if (lessonQuill) lessonQuill.setContents([]);
             document.getElementById('lesson-attachment').value = '';
 
             const currentBox = document.getElementById('lesson-current-attachment');
@@ -64,6 +104,8 @@
             document.getElementById('btn-submit-lesson').textContent = 'Simpan Materi';
 
             switchMentorTab('lesson-form');
+            const q = initLessonQuill();
+            if (q) q.setContents([]);
             document.getElementById('topbar-title').textContent = 'Tambah Materi';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -79,9 +121,13 @@
             document.getElementById('lesson-section-id').value = sectionId;
             document.getElementById('edit-lesson-id').value = lesson.id;
             document.getElementById('lesson-title').value = lesson.title || '';
+            document.getElementById('lesson-type').value = lesson.type || (lesson.video_url ? 'video' : 'text');
             document.getElementById('lesson-video-url').value = lesson.video_url || '';
-            document.getElementById('lesson-duration').value = lesson.duration_minutes || 10;
-            document.getElementById('lesson-content').value = lesson.content || '';
+
+            const initialContent = lesson.content || '';
+            document.getElementById('lesson-content').value = initialContent;
+            if (lessonQuill) lessonQuill.root.innerHTML = initialContent;
+
             document.getElementById('lesson-attachment').value = '';
             const currentBox = document.getElementById('lesson-current-attachment');
             const currentName = document.getElementById('lesson-current-attachment-name');
@@ -102,7 +148,9 @@
                 if (res.ok) {
                     const json = await res.json();
                     const detail = json.data?.lesson || json.data || {};
-                    document.getElementById('lesson-content').value = detail.content || '';
+                    const detailContent = detail.content || '';
+                    document.getElementById('lesson-content').value = detailContent;
+                    if (lessonQuill) lessonQuill.root.innerHTML = detailContent;
                     if (detail.video_url) document.getElementById('lesson-video-url').value = detail.video_url;
                 }
             }
@@ -112,6 +160,8 @@
             document.getElementById('btn-submit-lesson').textContent = 'Perbarui Materi';
 
             switchMentorTab('lesson-form');
+            const q = initLessonQuill();
+            if (q) q.root.innerHTML = document.getElementById('lesson-content').value || '';
             document.getElementById('topbar-title').textContent = 'Edit Materi';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -158,13 +208,16 @@
                                 ${(sec.lessons || []).length ? (sec.lessons || []).map(l => `
                                     <div class="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                                         <div class="flex items-center gap-3 min-w-0">
-                                            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 font-bold text-[#0071E3] shrink-0">
-                                                ${l.video_url ? 'VIDEO' : 'TEKS'}
-                                            </span>
+                                            ${(() => {
+                                                const t = l.type || (l.video_url ? 'video' : 'text');
+                                                if (t === 'assignment') return `<span class="px-2.5 py-1 rounded-lg bg-[#FF9500]/15 border border-[#FF9500]/30 font-bold text-[#B26B00] shrink-0">TUGAS</span>`;
+                                                if (t === 'quiz') return `<span class="px-2.5 py-1 rounded-lg bg-[#34C759]/15 border border-[#34C759]/30 font-bold text-[#248A3D] shrink-0">UJIAN</span>`;
+                                                if (t === 'video') return `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 font-bold text-[#0071E3] shrink-0">VIDEO</span>`;
+                                                return `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 font-bold text-[#6E6E73] shrink-0">TEKS</span>`;
+                                            })()}
                                             <span class="font-semibold text-[#1D1D1F] truncate">${l.title}</span>
                                         </div>
                                         <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                                            <span class="text-[#86868B] mr-1">${l.duration_minutes || 10} mnt</span>
                                             <button onclick="openEditLessonModal(${sec.id}, ${l.id})" class="px-3 py-1.5 rounded-full bg-white hover:bg-[#0071E3] text-[#1D1D1F] hover:text-white border border-slate-200/80 font-semibold transition cursor-pointer">
                                                 Edit
                                             </button>
@@ -229,13 +282,17 @@
             btn.textContent = 'Menyimpan...';
 
             try {
+                const htmlContent = lessonQuill
+                    ? lessonQuill.root.innerHTML.trim()
+                    : document.getElementById('lesson-content').value;
+
                 const formData = new FormData();
                 formData.append('title', document.getElementById('lesson-title').value);
+                formData.append('type', document.getElementById('lesson-type').value);
                 if (videoVal) {
                     formData.append('video_url', videoVal);
                 }
-                formData.append('duration_minutes', document.getElementById('lesson-duration').value);
-                formData.append('content', document.getElementById('lesson-content').value);
+                formData.append('content', htmlContent);
 
                 if (attachmentInput && attachmentInput.files.length > 0) {
                     formData.append('attachment', attachmentInput.files[0]);
@@ -273,6 +330,7 @@
                 btn.textContent = originalText;
             }
         }
+
         async function deleteLesson(lessonId) {
             if (!confirm('Yakin ingin menghapus materi ini?')) return;
             const res = await apiFetch(`/lessons/${lessonId}`, { method: 'DELETE' });

@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\LearningController;
 use App\Http\Controllers\Api\MentorContentController;
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\ProjectSubmissionController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -76,4 +78,21 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('/courses/{id}', [AdminController::class, 'destroyCourse']);
         Route::get('/students', [AdminController::class, 'students']);
     });
+
+    // Ujian & Evaluasi (Student)
+    Route::get('/courses/{courseId}/quiz', [QuizController::class, 'show']);
+    Route::post('/courses/{courseId}/quiz/submit', [QuizController::class, 'submit']);
+    Route::get('/courses/{courseId}/quiz/attempts', [QuizController::class, 'attempts']);
+
+    // Kelola Soal Ujian (Mentor / Admin)
+    Route::post('/mentor/courses/{courseId}/quiz/questions', [QuizController::class, 'storeQuestion']);
+    Route::post('/mentor/courses/{courseId}/quiz/import-csv', [QuizController::class, 'importCsv']);
+
+    // Student Project Submission
+    Route::get('/courses/{course}/project', [ProjectSubmissionController::class, 'show']);
+    Route::post('/courses/{course}/project', [ProjectSubmissionController::class, 'store']);
+
+    // Mentor Review Project
+    Route::get('/mentor/projects', [ProjectSubmissionController::class, 'mentorIndex']);
+    Route::post('/mentor/projects/{submission}/review', [ProjectSubmissionController::class, 'review']);
 });

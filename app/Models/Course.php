@@ -14,6 +14,7 @@ class Course extends Model
         'description',
         'level',
         'is_published',
+        'thumbnail'
     ];
 
     protected function casts(): array
@@ -51,5 +52,10 @@ class Course extends Model
     public function certificates()
     {
         return $this->hasMany(Certificate::class);
+    }
+
+    public function quiz()
+    {
+        return $this->hasOne(Quiz::class);
     }
 }

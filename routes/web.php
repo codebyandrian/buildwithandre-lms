@@ -26,3 +26,9 @@ Route::view('/mentor', 'mentor.index')->name('mentor.index');
 
 // Admin Dashboard
 Route::view('/admin', 'admin.dashboard')->name('admin.dashboard');
+
+Route::get('/courses/{courseId}/quiz', function ($courseId) {
+    return view('student.quiz', ['courseId' => $courseId]);
+});
+
+Route::view('/mentor/projects', 'mentor.projects')->name('mentor.projects');

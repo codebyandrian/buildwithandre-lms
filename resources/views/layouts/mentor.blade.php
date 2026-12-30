@@ -46,7 +46,7 @@
                     <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#86868B] mb-3">Workspace Mentor</p>
                     <nav class="space-y-1.5" id="mentor-nav">
                         <button type="button" onclick="switchMentorTab('overview')" data-tab="overview"
-                            class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition bg-[#0071E3] text-white shadow-sm shadow-[#0071E3]/25">
+                            class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition {{ request()->is('mentor/projects*') ? 'text-[#6E6E73] hover:bg-[#F5F7FA] hover:text-[#1D1D1F]' : 'bg-[#0071E3] text-white shadow-sm shadow-[#0071E3]/25' }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                             <span>Ringkasan Studio</span>
                         </button>
@@ -70,6 +70,15 @@
     </svg>
     <span>Peserta Kelas</span>
 </button>
+<a href="/mentor/projects"
+    class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition {{ request()->is('mentor/projects*') ? 'bg-[#0071E3] text-white shadow-sm shadow-[#0071E3]/25' : 'text-[#6E6E73] hover:bg-[#F5F7FA] hover:text-[#1D1D1F]' }}">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span>Review Project</span>
+</a>
+
+        
                     </nav>
 
                     <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#86868B] mt-7 mb-3">Akses Cepat</p>
@@ -138,9 +147,10 @@
 
         async function apiFetch(endpoint, options = {}) {
             const token = getToken();
+            const isFormData = options.body instanceof FormData;
             const headers = {
                 'Accept': 'application/json',
-                'Content-Type': 'application/json',
+                ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
                 ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
                 ...(options.headers || {})
             };

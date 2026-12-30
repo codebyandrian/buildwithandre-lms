@@ -59,9 +59,10 @@ class MentorContentController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'type' => 'nullable|in:video,text,assignment,quiz',
             'video_url' => 'nullable|url',
             'content' => 'nullable|string',
-            'duration_minutes' => 'integer|min:1',
+            'duration_minutes' => 'nullable|integer|min:1',
             'order_index' => 'integer|min:1',
             'attachment' => 'nullable|file|mimes:pdf,ppt,pptx,doc,docx,jpg,jpeg,png,webp,mp4|max:51200',
         ]);
@@ -77,12 +78,13 @@ class MentorContentController extends Controller
         $lesson = Lesson::create([
             'section_id' => $section->id,
             'title' => $validated['title'],
+            'type' => $validated['type'] ?? (!empty($validated['video_url']) ? 'video' : 'text'),
             'slug' => Str::slug($validated['title']) . '-' . Str::lower(Str::random(5)),
             'video_url' => $validated['video_url'] ?? null,
             'attachment_path' => $attachmentPath,
             'attachment_name' => $attachmentName,
             'content' => $validated['content'] ?? null,
-            'duration_minutes' => $validated['duration_minutes'] ?? 10,
+            'duration_minutes' => $validated['duration_minutes'] ?? 0,
             'order_index' => $validated['order_index'] ?? ($section->lessons()->count() + 1),
         ]);
 
@@ -145,8 +147,9 @@ class MentorContentController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'type' => 'nullable|in:video,text,assignment,quiz',
             'video_url' => 'nullable|url',
-            'duration_minutes' => 'required|integer|min:1',
+            'duration_minutes' => 'nullable|integer|min:1',
             'content' => 'required|string',
             'attachment' => 'nullable|file|mimes:pdf,ppt,pptx,doc,docx,jpg,jpeg,png,webp,mp4|max:51200',
         ]);
@@ -238,10 +241,11 @@ class MentorContentController extends Controller
                 $lesson = Lesson::create([
                     'section_id' => $section->id,
                     'title' => $title,
+                    'type' => in_array($data['type'] ?? '', ['video', 'text', 'assignment', 'quiz']) ? $data['type'] : (!empty(trim((string) ($data['video_url'] ?? ''))) ? 'video' : 'text'),
                     'slug' => Str::slug($title) . '-' . Str::lower(Str::random(5)),
                     'video_url' => !empty(trim((string) ($data['video_url'] ?? ''))) ? trim($data['video_url']) : null,
                     'content' => $data['content'] ?? null,
-                    'duration_minutes' => max(1, (int) ($data['duration_minutes'] ?? 10)),
+                    'duration_minutes' => !empty($data['duration_minutes']) ? (int) $data['duration_minutes'] : 0,
                     'order_index' => !empty($data['order_index']) ? (int) $data['order_index'] : $nextOrder++,
                 ]);
 

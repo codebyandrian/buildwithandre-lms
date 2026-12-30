@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CourseController extends Controller
@@ -53,12 +54,15 @@ class CourseController extends Controller
         $course = Course::with([
             'category:id,name,slug',
             'mentor:id,name',
-            'sections.lessons:id,section_id,title,slug,duration_minutes,order_index',
+            'sections.lessons:id,section_id,title,slug,type,video_url,order_index',
         ])->where('slug', $slug)->firstOrFail();
 
         $user = auth('sanctum')->user();
         $isEnrolled = false;
         $completedLessonIds = [];
+        $quiz = \App\Models\Quiz::where('course_id', $course->id)->first();
+        $hasQuiz = (bool) $quiz;
+        $isQuizPassed = false;
 
         if ($user) {
             $isEnrolled = \App\Models\Enrollment::where('user_id', $user->id)
@@ -72,12 +76,21 @@ class CourseController extends Controller
                     ->where('is_completed', true)
                     ->pluck('lesson_id')
                     ->toArray();
+
+                if ($quiz) {
+                    $isQuizPassed = \App\Models\QuizAttempt::where('quiz_id', $quiz->id)
+                        ->where('user_id', $user->id)
+                        ->where('is_passed', true)
+                        ->exists();
+                }
             }
         }
 
         $courseData = $course->toArray();
         $courseData['is_enrolled'] = $isEnrolled;
         $courseData['completed_lesson_ids'] = $completedLessonIds;
+        $courseData['has_quiz'] = $hasQuiz;
+        $courseData['is_quiz_passed'] = $isQuizPassed;
 
         return response()->json([
             'status' => 'success',
@@ -101,7 +114,14 @@ class CourseController extends Controller
             'description' => 'required|string',
             'level' => 'required|in:beginner,intermediate,advanced',
             'is_published' => 'boolean',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
+
+        $thumbnailPath = null;
+        if ($request->hasFile('thumbnail')) {
+            $path = $request->file('thumbnail')->store('thumbnails', 'public');
+            $thumbnailPath = '/storage/' . $path;
+        }
 
         $course = Course::create([
             'category_id' => $validated['category_id'],
@@ -111,6 +131,7 @@ class CourseController extends Controller
             'description' => $validated['description'],
             'level' => $validated['level'],
             'is_published' => $validated['is_published'] ?? true,
+            'thumbnail' => $thumbnailPath,
         ]);
 
         return response()->json([
@@ -137,10 +158,22 @@ class CourseController extends Controller
             'description' => 'sometimes|string',
             'level' => 'sometimes|in:beginner,intermediate,advanced',
             'is_published' => 'sometimes|boolean',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         if (isset($validated['title'])) {
             $validated['slug'] = Str::slug($validated['title']) . '-' . Str::lower(Str::random(5));
+        }
+
+        if ($request->hasFile('thumbnail')) {
+            // Hapus file thumbnail lama jika tersimpan di storage lokal
+            if ($course->thumbnail && Str::startsWith($course->thumbnail, '/storage/')) {
+                $oldPath = Str::replaceFirst('/storage/', '', $course->thumbnail);
+                Storage::disk('public')->delete($oldPath);
+            }
+
+            $path = $request->file('thumbnail')->store('thumbnails', 'public');
+            $validated['thumbnail'] = '/storage/' . $path;
         }
 
         $course->update($validated);
@@ -161,6 +194,11 @@ class CourseController extends Controller
                 'status' => 'error',
                 'message' => 'Anda tidak memiliki izin menghapus kelas ini.',
             ], 403);
+        }
+
+        if ($course->thumbnail && Str::startsWith($course->thumbnail, '/storage/')) {
+            $oldPath = Str::replaceFirst('/storage/', '', $course->thumbnail);
+            Storage::disk('public')->delete($oldPath);
         }
 
         $course->delete();

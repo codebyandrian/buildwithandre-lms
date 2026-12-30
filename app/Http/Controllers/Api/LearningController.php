@@ -7,6 +7,7 @@ use App\Models\Certificate;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\ProjectSubmission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -29,9 +30,11 @@ class LearningController extends Controller
             ], 403);
         }
 
-        $isCompleted = LessonProgress::where('user_id', $user->id)
+        $progress = LessonProgress::where('user_id', $user->id)
             ->where('lesson_id', $lesson->id)
-            ->value('is_completed') ?? false;
+            ->first();
+
+        $isCompleted = $progress?->is_completed ?? false;
 
         // Urutan seluruh materi dalam kelas untuk navigasi Sebelumnya / Selanjutnya
         $orderedLessonIds = $course->lessons()
@@ -51,6 +54,7 @@ class LearningController extends Controller
             'data' => [
                 'lesson' => $lesson,
                 'is_completed' => (bool) $isCompleted,
+                'submission_url' => $progress?->submission_url,
                 'course_slug' => $course->slug,
                 'prev_lesson_id' => $prevLessonId,
                 'next_lesson_id' => $nextLessonId,
@@ -58,7 +62,7 @@ class LearningController extends Controller
         ]);
     }
 
-    // Tandai materi selesai & otomatis terbitkan sertifikat jika mencapai 100%
+    // Tandai materi selesai & otomatis terbitkan sertifikat jika mencapai 100% (dan lulus ujian jika ada)
     public function completeLesson(Request $request, Lesson $lesson)
     {
         $user = $request->user();
@@ -75,10 +79,38 @@ class LearningController extends Controller
             ], 403);
         }
 
+        $request->validate([
+            'submission_url' => 'nullable|url|max:255',
+        ]);
+
+        // Siapkan data progres yang akan disimpan
+        $progressData = [
+            'is_completed' => true,
+            'completed_at' => now(),
+        ];
+
+        // Simpan link GitHub jika dikirim & sinkronkan ke project_submissions untuk Review Mentor
+        if ($request->filled('submission_url')) {
+            $progressData['submission_url'] = $request->input('submission_url');
+
+            ProjectSubmission::updateOrCreate(
+                [
+                    'course_id' => $course->id,
+                    'user_id' => $user->id,
+                ],
+                [
+                    'submission_url' => $request->input('submission_url'),
+                    'status' => 'pending',
+                    'mentor_feedback' => null,
+                    'reviewed_at' => null,
+                ]
+            );
+        }
+
         // Tandai materi selesai
         LessonProgress::updateOrCreate(
             ['user_id' => $user->id, 'lesson_id' => $lesson->id],
-            ['is_completed' => true, 'completed_at' => now()]
+            $progressData
         );
 
         // Hitung total materi & materi yang sudah diselesaikan
@@ -95,33 +127,52 @@ class LearningController extends Controller
             : 0;
 
         $certificate = null;
+        $needsQuiz = false;
 
-        // Jika 100% selesai, tandai enrollment lulus & terbitkan sertifikat otomatis
+        // Jika 100% selesai, cek apakah kelas punya ujian akhir
         if ($totalLessons > 0 && $completedLessons === $totalLessons) {
             if (! $enrollment->completed_at) {
                 $enrollment->update(['completed_at' => now()]);
             }
 
-            $certificate = Certificate::firstOrCreate(
-                ['user_id' => $user->id, 'course_id' => $course->id],
-                [
-                    'certificate_code' => 'BWA-' . now()->year . '-' . Str::upper(Str::random(6)),
-                    'issued_at' => now(),
-                ]
-            );
+            $quiz = \App\Models\Quiz::where('course_id', $course->id)->first();
+            $hasPassedQuiz = true;
+
+            if ($quiz) {
+                $hasPassedQuiz = \App\Models\QuizAttempt::where('quiz_id', $quiz->id)
+                    ->where('user_id', $user->id)
+                    ->where('is_passed', true)
+                    ->exists();
+                $needsQuiz = ! $hasPassedQuiz;
+            }
+
+            if ($hasPassedQuiz) {
+                $certificate = Certificate::firstOrCreate(
+                    ['user_id' => $user->id, 'course_id' => $course->id],
+                    [
+                        'certificate_code' => 'BWA-' . now()->year . '-' . Str::upper(Str::random(6)),
+                        'issued_at' => now(),
+                    ]
+                );
+            }
         }
 
         return response()->json([
             'status' => 'success',
             'message' => $percentage === 100
-                ? 'Selamat! Semua materi selesai dan sertifikat Anda telah diterbitkan.'
-                : 'Materi berhasil ditandai selesai.',
+                ? ($needsQuiz
+                    ? 'Semua materi selesai! Silakan kerjakan & lulus ujian akhir untuk mendapatkan sertifikat.'
+                    : 'Selamat! Semua materi selesai dan sertifikat Anda telah diterbitkan.')
+                : ($request->filled('submission_url')
+                    ? 'Tugas berhasil dikumpulkan!'
+                    : 'Materi berhasil ditandai selesai.'),
             'data' => [
                 'progress' => [
                     'completed_lessons' => $completedLessons,
                     'total_lessons' => $totalLessons,
                     'percentage' => $percentage,
                 ],
+                'needs_quiz' => $needsQuiz,
                 'certificate' => $certificate,
             ],
         ]);

@@ -58,6 +58,30 @@
                     class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3.5 text-sm leading-relaxed text-[#1D1D1F] focus:bg-white focus:outline-none focus:border-[#0071E3] focus:ring-4 focus:ring-[#0071E3]/10 transition"></textarea>
             </div>
 
+            <!-- Upload Foto Katalog / Thumbnail Kelas -->
+            <div>
+                <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Foto Katalog / Thumbnail Kelas</label>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <div class="relative aspect-video rounded-2xl overflow-hidden bg-[#F5F7FA] border border-dashed border-slate-300 flex items-center justify-center">
+                            <img id="form-course-thumbnail-preview" src="" alt="Preview Thumbnail" class="hidden w-full h-full object-cover">
+                            <div id="form-course-thumbnail-placeholder" class="text-center px-4">
+                                <p class="text-xs font-semibold text-[#6E6E73]">Preview 16:9</p>
+                                <p class="text-[11px] text-[#86868B] mt-0.5">Belum ada foto dipilih</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-7 space-y-2">
+                        <input type="file" id="form-course-thumbnail" accept="image/jpeg,image/png,image/webp"
+                            onchange="previewCourseThumbnail(event)"
+                            class="block w-full text-xs text-[#6E6E73] file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#0071E3]/10 file:text-[#0071E3] hover:file:bg-[#0071E3]/20 cursor-pointer">
+                        <p class="text-[11px] text-[#86868B]">
+                            Format JPG, PNG, atau WebP. Maksimal 2 MB. Disarankan rasio <strong>16:9</strong> agar pas di kartu katalog.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <div class="pt-5 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3">
                 <button type="button" onclick="switchMentorTab('courses')"
                     class="px-6 py-3 rounded-full bg-[#F5F7FA] hover:bg-slate-200/80 text-[#6E6E73] text-xs font-semibold transition cursor-pointer">

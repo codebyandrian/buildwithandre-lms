@@ -31,6 +31,22 @@ class CertificateController extends Controller
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
+        // Cek apakah kelas punya ujian akhir
+        $quiz = \App\Models\Quiz::where('course_id', $certificate->course_id)->first();
+        if ($quiz) {
+            $hasPassed = \App\Models\QuizAttempt::where('quiz_id', $quiz->id)
+                ->where('user_id', $request->user()->id)
+                ->where('is_passed', true)
+                ->exists();
+
+            if (! $hasPassed) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Anda harus lulus ujian akhir terlebih dahulu sebelum mengunduh sertifikat.',
+                ], 422);
+            }
+        }
+
         $pdf = Pdf::loadView('certificates.template', compact('certificate'))
             ->setPaper('a4', 'landscape');
 

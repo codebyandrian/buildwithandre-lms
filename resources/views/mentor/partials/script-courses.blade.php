@@ -3,6 +3,22 @@
 let mentorCurrentPage = 1;
 const mentorPerPage = 6;
 
+function previewCourseThumbnail(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('form-course-thumbnail-preview');
+    const placeholder = document.getElementById('form-course-thumbnail-placeholder');
+
+    if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+    } else {
+        preview.src = '';
+        preview.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+    }
+}
+
 function handleMentorFilterChange() {
     mentorCurrentPage = 1;
     renderFilteredMentorCourses();
@@ -134,6 +150,23 @@ function openEditCourseForm(courseId) {
     document.getElementById('form-course-level').value = (c.level || 'beginner').toLowerCase();
     document.getElementById('form-course-description').value = c.description || '';
 
+    // Reset input file & tampilkan preview thumbnail yang sudah ada
+    const fileInput = document.getElementById('form-course-thumbnail');
+    if (fileInput) fileInput.value = '';
+    const preview = document.getElementById('form-course-thumbnail-preview');
+    const placeholder = document.getElementById('form-course-thumbnail-placeholder');
+    if (preview && placeholder) {
+        if (c.thumbnail) {
+            preview.src = c.thumbnail;
+            preview.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+        } else {
+            preview.src = '';
+            preview.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+        }
+    }
+
     document.getElementById('course-form-heading').textContent = 'Edit Informasi Kelas';
     document.getElementById('course-form-badge').textContent = 'Mode: Edit Kelas';
     document.getElementById('btn-submit-full-course').textContent = 'Simpan Perubahan';
@@ -151,16 +184,24 @@ async function submitFullCourseForm(e) {
     btn.disabled = true;
     btn.textContent = 'Menyimpan...';
 
-    const payload = {
-        title: document.getElementById('form-course-title').value,
-        category_id: document.getElementById('form-course-category').value,
-        level: document.getElementById('form-course-level').value,
-        description: document.getElementById('form-course-description').value,
-    };
+    const formData = new FormData();
+    formData.append('title', document.getElementById('form-course-title').value);
+    formData.append('category_id', document.getElementById('form-course-category').value);
+    formData.append('level', document.getElementById('form-course-level').value);
+    formData.append('description', document.getElementById('form-course-description').value);
+
+    const fileInput = document.getElementById('form-course-thumbnail');
+    if (fileInput && fileInput.files[0]) {
+        formData.append('thumbnail', fileInput.files[0]);
+    }
+
+    if (editId) {
+        formData.append('_method', 'PUT');
+    }
 
     const res = await apiFetch(editId ? `/courses/${editId}` : '/courses', {
-        method: editId ? 'PUT' : 'POST',
-        body: JSON.stringify(payload),
+        method: 'POST',
+        body: formData,
     });
     const json = await res.json();
 

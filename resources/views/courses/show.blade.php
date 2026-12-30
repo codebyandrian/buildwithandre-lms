@@ -26,38 +26,63 @@ async function loadCourseDetail() {
     const allLessons = c.sections.flatMap(s => s.lessons || []);
     const totalLessons = allLessons.length;
     const completedCount = completedIds.length;
-    const percentage = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
-    // Cari materi pertama yang belum selesai untuk tombol "Lanjut Belajar"
+    const hasQuiz = Boolean(c.has_quiz);
+    const isQuizPassed = Boolean(c.is_quiz_passed);
+
+    // Hitung total item (semua materi/tugas/ujian yang ada di dalam silabus)
+    const totalItems = totalLessons;
+    const completedItems = completedCount;
+    const percentage = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+
+    // Cari item pertama yang belum selesai untuk tombol "Lanjut Belajar"
     const nextLesson = allLessons.find(l => !completedIds.includes(l.id)) || allLessons[0];
-    const isAllDone = totalLessons > 0 && completedCount === totalLessons;
+    const isAllDone = totalItems > 0 && completedItems === totalItems;
 
     const sectionsHtml = c.sections.map((sec) => `
         <div class="bg-white border border-slate-200/80 rounded-[28px] p-6 mb-4 shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-[#1D1D1F] text-base">${sec.title}</h3>
-                <span class="text-xs font-semibold text-[#86868B]">${sec.lessons.length} Materi</span>
+                <span class="text-xs font-semibold text-[#86868B]">${sec.lessons.length} Item</span>
             </div>
             <div class="space-y-2.5">
                 ${sec.lessons.map(l => {
                     const isDone = completedIds.includes(l.id);
+                    const type = l.type || (l.video_url ? 'video' : 'text');
+                    const href = type === 'quiz' ? `/courses/${c.id}/quiz` : `/learn/${l.id}`;
+                    const typeLabel = type === 'assignment'
+                        ? 'Tugas / Project'
+                        : type === 'quiz'
+                            ? 'Ujian / Quiz'
+                            : type === 'video'
+                                ? 'Video'
+                                : 'Bacaan';
+
+                    const iconHtml = isDone
+                        ? `<span class="w-6 h-6 rounded-full bg-[#34C759] text-white text-xs font-bold flex items-center justify-center shrink-0">✓</span>`
+                        : type === 'assignment'
+                            ? `<span class="w-6 h-6 rounded-lg bg-[#FF9500]/15 border border-[#FF9500]/30 text-[10px] font-bold flex items-center justify-center text-[#B26B00] shrink-0">T</span>`
+                            : type === 'quiz'
+                                ? `<span class="w-6 h-6 rounded-lg bg-[#0071E3]/15 border border-[#0071E3]/30 text-[10px] font-bold flex items-center justify-center text-[#0071E3] shrink-0">?</span>`
+                                : `<span class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-[10px] font-bold flex items-center justify-center text-slate-500 group-hover:border-[#0071E3]/40 group-hover:text-[#0071E3] shrink-0">▶</span>`;
+
                     return `
-                    <a href="/learn/${l.id}"
+                    <a href="${href}"
                         class="flex items-center justify-between text-sm px-4 py-3.5 rounded-2xl border transition group ${
                             isDone
                                 ? 'bg-[#34C759]/[0.08] border-[#34C759]/30 text-[#1D1D1F] hover:bg-[#34C759]/[0.14]'
                                 : 'bg-[#F5F7FA] border-transparent text-[#3A3A3C] hover:bg-[#0071E3]/[0.07] hover:text-[#0071E3]'
                         }">
                         <div class="flex items-center gap-3 min-w-0">
-                            ${isDone
-                                ? `<span class="w-6 h-6 rounded-full bg-[#34C759] text-white text-xs font-bold flex items-center justify-center shrink-0">✓</span>`
-                                : `<span class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-[10px] font-bold flex items-center justify-center text-slate-500 group-hover:border-[#0071E3]/40 group-hover:text-[#0071E3] shrink-0">▶</span>`
-                            }
-                            <span class="font-semibold truncate ${isDone ? 'text-[#1D1D1F]' : ''}">${l.title}</span>
+                            ${iconHtml}
+                            <div class="min-w-0">
+                                <p class="font-semibold truncate ${isDone ? 'text-[#1D1D1F]' : ''}">${l.title}</p>
+                                <p class="text-[11px] text-[#6E6E73] font-normal mt-0.5">${typeLabel}</p>
+                            </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0 ml-3">
                             ${isDone ? `<span class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-[#34C759]/15 text-[#248A3D] text-[10px] font-bold">Selesai</span>` : ''}
-                            <span class="text-xs text-[#86868B] font-medium">${l.duration_minutes} mnt</span>
+                            <span class="text-xs text-[#86868B] font-medium">Buka ›</span>
                         </div>
                     </a>`;
                 }).join('')}
@@ -78,7 +103,7 @@ async function loadCourseDetail() {
                 </div>
 
                 <h2 class="text-xl font-bold text-[#1D1D1F] mb-4">Silabus & Kurikulum Kelas</h2>
-                ${sectionsHtml || '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-500">Materi sedang disiapkan oleh mentor.</div>'}
+                ${sectionsHtml || '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-500 mb-4">Materi sedang disiapkan oleh mentor.</div>'}
             </div>
 
             <div class="lg:col-span-4">
@@ -90,7 +115,7 @@ async function loadCourseDetail() {
                         <div class="mt-4">
                             <div class="flex justify-between text-xs font-semibold mb-1.5">
                                 <span class="text-[#6E6E73]">Progres Belajar</span>
-                                <span class="${isAllDone ? 'text-[#248A3D]' : 'text-[#0071E3]'}">${percentage}% (${completedCount}/${totalLessons})</span>
+                                <span class="${isAllDone ? 'text-[#248A3D]' : 'text-[#0071E3]'}">${percentage}% (${completedItems}/${totalItems})</span>
                             </div>
                             <div class="w-full bg-[#F5F7FA] h-2 rounded-full overflow-hidden">
                                 <div class="${isAllDone ? 'bg-[#34C759]' : 'bg-[#0071E3]'} h-2 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
@@ -101,12 +126,13 @@ async function loadCourseDetail() {
                     <ul class="mt-5 space-y-3 text-xs text-[#6E6E73] border-t border-slate-100 pt-5">
                         <li class="flex justify-between"><span>Mentor</span><strong class="text-[#1D1D1F]">${c.mentor.name}</strong></li>
                         <li class="flex justify-between"><span>Total Modul</span><strong class="text-[#1D1D1F]">${c.sections.length} Bab</strong></li>
-                        <li class="flex justify-between"><span>Total Materi</span><strong class="text-[#1D1D1F]">${totalLessons} Materi</strong></li>
+                        <li class="flex justify-between"><span>Total Item</span><strong class="text-[#1D1D1F]">${totalLessons} Item</strong></li>
+                        ${hasQuiz ? `<li class="flex justify-between"><span>Ujian Akhir</span><strong class="${isQuizPassed ? 'text-[#248A3D]' : 'text-[#0071E3]'}">${isQuizPassed ? 'Lulus' : 'Wajib'}</strong></li>` : ''}
                         <li class="flex justify-between"><span>Sertifikat</span><strong class="text-[#248A3D]">Tersedia (PDF)</strong></li>
                     </ul>
 
                     ${isEnrolled && nextLesson
-                        ? `<a href="/learn/${nextLesson.id}" class="mt-6 w-full py-3.5 ${isAllDone ? 'bg-[#34C759] hover:bg-[#2db34f]' : 'bg-[#0071E3] hover:bg-[#005BB5]'} text-white text-sm font-semibold rounded-full shadow-md transition flex items-center justify-center">
+                        ? `<a href="${nextLesson.type === 'quiz' ? `/courses/${c.id}/quiz` : `/learn/${nextLesson.id}`}" class="mt-6 w-full py-3.5 ${isAllDone ? 'bg-[#34C759] hover:bg-[#2db34f]' : 'bg-[#0071E3] hover:bg-[#005BB5]'} text-white text-sm font-semibold rounded-full shadow-md transition flex items-center justify-center">
                                 ${isAllDone ? 'Review Materi ›' : 'Lanjut Belajar ›'}
                            </a>`
                         : `<button onclick="enrollCourse()" class="mt-6 w-full py-3.5 bg-[#0071E3] hover:bg-[#005BB5] text-white text-sm font-semibold rounded-full shadow-md shadow-[#0071E3]/25 transition cursor-pointer">

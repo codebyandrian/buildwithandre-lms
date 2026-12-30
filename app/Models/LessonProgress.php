@@ -8,7 +8,7 @@ class LessonProgress extends Model
 {
     protected $table = 'lesson_progress';
 
-    protected $fillable = ['user_id', 'lesson_id', 'is_completed', 'completed_at'];
+    protected $fillable = ['user_id', 'lesson_id', 'is_completed', 'completed_at','submission_url'];
 
     protected function casts(): array
     {

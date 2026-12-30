@@ -35,6 +35,17 @@
             document.getElementById('form-course-level').value = 'beginner';
             document.getElementById('form-course-description').value = '';
 
+            // Reset input file & preview thumbnail
+            const fileInput = document.getElementById('form-course-thumbnail');
+            if (fileInput) fileInput.value = '';
+            const preview = document.getElementById('form-course-thumbnail-preview');
+            const placeholder = document.getElementById('form-course-thumbnail-placeholder');
+            if (preview && placeholder) {
+                preview.src = '';
+                preview.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+
             document.getElementById('course-form-heading').textContent = 'Buat Kelas Baru';
             document.getElementById('course-form-badge').textContent = 'Mode: Buat Kelas Baru';
             document.getElementById('btn-submit-full-course').textContent = 'Simpan Kelas';
@@ -43,7 +54,7 @@
             document.getElementById('topbar-title').textContent = 'Buat Kelas Baru';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-
+        
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
             document.getElementById(id).classList.remove('flex');
@@ -140,9 +151,24 @@
             if (typeof renderFilteredMentorCourses === 'function') renderFilteredMentorCourses();
             if (typeof populateCurriculumDropdown === 'function') populateCurriculumDropdown();
             if (typeof populateStudentsDropdown === 'function') populateStudentsDropdown();
+            if (typeof populateQuizCourseDropdown === 'function') populateQuizCourseDropdown();
         }
 
         document.addEventListener('DOMContentLoaded', loadMentorData);
+
+        function populateQuizCourseDropdown() {
+            const select = document.getElementById('quiz-csv-course-id');
+            if (!select) return;
+
+            if (!mentoredCourses.length) {
+                select.innerHTML = '<option value="">Belum ada kelas</option>';
+                return;
+            }
+
+            select.innerHTML = mentoredCourses.map(c =>
+                `<option value="${c.id}">${c.title} (ID: ${c.id})</option>`
+            ).join('');
+        }
 
         function downloadSampleLessonCsv() {
             const csvContent = [
@@ -243,6 +269,102 @@
             }
         }
 
+        // =====================================================
+        // 2. IMPORT CSV SOAL UJIAN (QUIZ)
+        // =====================================================
+        function downloadSampleQuizCsv() {
+            const csvContent = [
+                'question,option_a,option_b,option_c,option_d,correct_answer',
+                'Framework PHP apa yang digunakan pada proyek BuildWithAndre?,Laravel,CodeIgniter,Symfony,Yii2,A',
+                'Paket Laravel apa yang digunakan untuk autentikasi API berbasis token?,Laravel Breeze,Laravel Sanctum,Laravel Mix,Laravel Scout,B',
+                'Status HTTP apa yang dikembalikan jika endpoint privat diakses tanpa token?,200 OK,404 Not Found,401 Unauthorized,500 Server Error,C',
+                'Fitur apa yang digunakan untuk membatasi jumlah request API dalam waktu singkat?,Caching,Pagination,Migration,Throttling,D',
+                'Perintah Artisan apa yang digunakan untuk menjalankan unit testing di Laravel?,php artisan migrate,php artisan test,php artisan serve,php artisan seed,B'
+            ].join('\n');
 
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'template_soal_ujian.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function submitQuizCsvImport(event) {
+            event.preventDefault();
+
+            const courseId = document.getElementById('quiz-csv-course-id').value;
+            const passingScore = document.getElementById('quiz-csv-passing-score').value || 70;
+            const fileInput = document.getElementById('quiz-csv-file');
+            const btn = document.getElementById('btn-submit-csv-quiz');
+
+            if (!fileInput.files.length) {
+                alert('Pilih file CSV terlebih dahulu.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('passing_score', passingScore);
+
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Mengimpor...';
+
+            try {
+                let token = localStorage.getItem('token')
+                    || localStorage.getItem('auth_token')
+                    || localStorage.getItem('access_token')
+                    || localStorage.getItem('bwa_token')
+                    || '';
+
+                if (!token) {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const val = localStorage.getItem(localStorage.key(i));
+                        if (val && /^\d+\|[A-Za-z0-9]+$/.test(val)) {
+                            token = val;
+                            break;
+                        }
+                    }
+                }
+
+                const response = await fetch(`/api/mentor/courses/${courseId}/quiz/import-csv`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                    },
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || 'Gagal mengimpor soal CSV.');
+                }
+
+                if (typeof showToast === 'function') {
+                    showToast(result.message || 'Soal ujian berhasil diimpor.', 'success');
+                } else {
+                    alert(result.message || 'Soal ujian berhasil diimpor.');
+                }
+
+                document.getElementById('csv-quiz-import-form').reset();
+                document.getElementById('quiz-csv-course-id').value = courseId;
+                document.getElementById('quiz-csv-passing-score').value = passingScore;
+            } catch (error) {
+                if (typeof showToast === 'function') {
+                    showToast(error.message, 'error');
+                } else {
+                    alert(error.message);
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
     </script>
 @endpush
