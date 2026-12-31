@@ -37,7 +37,7 @@
                 <select id="category" class="w-full px-4 py-3 rounded-2xl bg-[#F5F7FA] border border-transparent focus:bg-white focus:border-[#0071E3] focus:ring-4 focus:ring-[#0071E3]/10 text-sm font-medium text-[#1D1D1F] outline-none transition cursor-pointer">
                     <option value="">Semua Kategori</option>
                     @foreach($categories as $category)
-                        <option value="{{ $category->id }}">{{ $category->name }}</option>
+                       <option value="{{ $category->slug }}">{{ $category->name }}</option>
                     @endforeach
                 </select>
             </div>
