@@ -23,13 +23,14 @@
             </div>
 
             <div class="md:col-span-3">
-                <select id="mentor-filter-category" onchange="handleMentorFilterChange()"
-                    class="w-full px-4 py-2.5 rounded-2xl bg-[#F5F7FA] border border-slate-200/70 focus:bg-white focus:border-[#0071E3] text-xs sm:text-sm font-semibold text-[#1D1D1F] outline-none transition">
-                    <option value="">Semua Kategori</option>
-                    <option value="Web Development">Web Development</option>
-                    <option value="UI/UX Design">UI/UX Design</option>
-                </select>
-            </div>
+    <select id="mentor-filter-category" onchange="handleMentorFilterChange()"
+        class="w-full px-4 py-2.5 rounded-2xl bg-[#F5F7FA] border border-slate-200/70 focus:bg-white focus:border-[#0071E3] text-xs sm:text-sm font-semibold text-[#1D1D1F] outline-none transition">
+        <option value="">Semua Kategori</option>
+        @foreach($categories as $category)
+            <option value="{{ $category->name }}">{{ $category->name }}</option>
+        @endforeach
+    </select>
+</div>
 
             <div class="md:col-span-3">
                 <select id="mentor-filter-level" onchange="handleMentorFilterChange()"
