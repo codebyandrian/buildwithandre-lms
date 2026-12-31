@@ -29,11 +29,17 @@
         }
 
         function openCreateCourseModal() {
-            document.getElementById('form-course-id').value = '';
-            document.getElementById('form-course-title').value = '';
-            document.getElementById('form-course-category').value = '1';
-            document.getElementById('form-course-level').value = 'beginner';
-            document.getElementById('form-course-description').value = '';
+            const idEl = document.getElementById('form-course-id');
+            const titleEl = document.getElementById('form-course-title');
+            const catEl = document.getElementById('form-course-category');
+            const levelEl = document.getElementById('form-course-level');
+            const descEl = document.getElementById('form-course-description');
+
+            if (idEl) idEl.value = '';
+            if (titleEl) titleEl.value = '';
+            if (catEl && catEl.options.length > 0) catEl.selectedIndex = 0;
+            if (levelEl) levelEl.value = 'beginner';
+            if (descEl) descEl.value = '';
 
             // Reset input file & preview thumbnail
             const fileInput = document.getElementById('form-course-thumbnail');
@@ -46,12 +52,17 @@
                 placeholder.classList.remove('hidden');
             }
 
-            document.getElementById('course-form-heading').textContent = 'Buat Kelas Baru';
-            document.getElementById('course-form-badge').textContent = 'Mode: Buat Kelas Baru';
-            document.getElementById('btn-submit-full-course').textContent = 'Simpan Kelas';
+            const headingEl = document.getElementById('course-form-heading');
+            const badgeEl = document.getElementById('course-form-badge');
+            const btnEl = document.getElementById('btn-submit-full-course');
+            const topbarEl = document.getElementById('topbar-title');
+
+            if (headingEl) headingEl.textContent = 'Buat Kelas Baru';
+            if (badgeEl) badgeEl.textContent = 'Mode: Buat Kelas Baru';
+            if (btnEl) btnEl.textContent = 'Simpan Kelas';
 
             switchMentorTab('course-form');
-            document.getElementById('topbar-title').textContent = 'Buat Kelas Baru';
+            if (topbarEl) topbarEl.textContent = 'Buat Kelas Baru';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         
