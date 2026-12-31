@@ -144,11 +144,24 @@ function openEditCourseForm(courseId) {
     const c = mentoredCourses.find(item => String(item.id) === String(courseId));
     if (!c) return;
 
-    document.getElementById('form-course-id').value = c.id;
-    document.getElementById('form-course-title').value = c.title || '';
-    document.getElementById('form-course-category').value = c.category_id || c.category?.id || '1';
-    document.getElementById('form-course-level').value = (c.level || 'beginner').toLowerCase();
-    document.getElementById('form-course-description').value = c.description || '';
+    const idEl = document.getElementById('form-course-id');
+    const titleEl = document.getElementById('form-course-title');
+    const catEl = document.getElementById('form-course-category');
+    const levelEl = document.getElementById('form-course-level');
+    const descEl = document.getElementById('form-course-description');
+
+    if (idEl) idEl.value = c.id;
+    if (titleEl) titleEl.value = c.title || '';
+    if (catEl) {
+        const targetCat = c.category_id || c.category?.id;
+        if (targetCat) {
+            catEl.value = targetCat;
+        } else if (catEl.options.length > 0) {
+            catEl.selectedIndex = 0;
+        }
+    }
+    if (levelEl) levelEl.value = (c.level || 'beginner').toLowerCase();
+    if (descEl) descEl.value = c.description || '';
 
     // Reset input file & tampilkan preview thumbnail yang sudah ada
     const fileInput = document.getElementById('form-course-thumbnail');
@@ -167,12 +180,17 @@ function openEditCourseForm(courseId) {
         }
     }
 
-    document.getElementById('course-form-heading').textContent = 'Edit Informasi Kelas';
-    document.getElementById('course-form-badge').textContent = 'Mode: Edit Kelas';
-    document.getElementById('btn-submit-full-course').textContent = 'Simpan Perubahan';
+    const headingEl = document.getElementById('course-form-heading');
+    const badgeEl = document.getElementById('course-form-badge');
+    const btnEl = document.getElementById('btn-submit-full-course');
+    const topbarEl = document.getElementById('topbar-title');
+
+    if (headingEl) headingEl.textContent = 'Edit Informasi Kelas';
+    if (badgeEl) badgeEl.textContent = 'Mode: Edit Kelas';
+    if (btnEl) btnEl.textContent = 'Simpan Perubahan';
 
     switchMentorTab('course-form');
-    document.getElementById('topbar-title').textContent = 'Edit Kelas';
+    if (topbarEl) topbarEl.textContent = 'Edit Kelas';
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
