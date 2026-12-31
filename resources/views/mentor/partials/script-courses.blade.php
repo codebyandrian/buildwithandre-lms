@@ -196,42 +196,52 @@ function openEditCourseForm(courseId) {
 
 async function submitFullCourseForm(e) {
     e.preventDefault();
-    const editId = document.getElementById('form-course-id').value;
+    const editId = document.getElementById('form-course-id')?.value || '';
     const btn = document.getElementById('btn-submit-full-course');
-    const originalText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
+    const originalText = btn ? btn.textContent : 'Simpan';
 
-    const formData = new FormData();
-    formData.append('title', document.getElementById('form-course-title').value);
-    formData.append('category_id', document.getElementById('form-course-category').value);
-    formData.append('level', document.getElementById('form-course-level').value);
-    formData.append('description', document.getElementById('form-course-description').value);
-
-    const fileInput = document.getElementById('form-course-thumbnail');
-    if (fileInput && fileInput.files[0]) {
-        formData.append('thumbnail', fileInput.files[0]);
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
     }
 
-    if (editId) {
-        formData.append('_method', 'PUT');
-    }
+    try {
+        const formData = new FormData();
+        formData.append('title', document.getElementById('form-course-title')?.value || '');
+        formData.append('category_id', document.getElementById('form-course-category')?.value || '');
+        formData.append('level', document.getElementById('form-course-level')?.value || 'beginner');
+        formData.append('description', document.getElementById('form-course-description')?.value || '');
 
-    const res = await apiFetch(editId ? `/courses/${editId}` : '/courses', {
-        method: 'POST',
-        body: formData,
-    });
-    const json = await res.json();
+        const fileInput = document.getElementById('form-course-thumbnail');
+        if (fileInput && fileInput.files[0]) {
+            formData.append('thumbnail', fileInput.files[0]);
+        }
 
-    btn.disabled = false;
-    btn.textContent = originalText;
+        if (editId) {
+            formData.append('_method', 'PUT');
+        }
 
-    if (res.ok) {
-        showToast(editId ? 'Perubahan kelas berhasil disimpan!' : 'Kelas baru berhasil dibuat!');
-        await loadMentorData();
-        switchMentorTab('courses');
-    } else {
-        showToast(json.message || 'Gagal menyimpan kelas.', 'error');
+        const res = await apiFetch(editId ? `/courses/${editId}` : '/courses', {
+            method: 'POST',
+            body: formData,
+        });
+        const json = await res.json();
+
+        if (res.ok) {
+            showToast(editId ? 'Perubahan kelas berhasil disimpan!' : 'Kelas baru berhasil dibuat!');
+            await loadMentorData();
+            switchMentorTab('courses');
+        } else {
+            showToast(json.message || 'Gagal menyimpan kelas.', 'error');
+        }
+    } catch (err) {
+        console.error(err);
+        showToast('Terjadi kesalahan saat menyimpan kelas.', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
     }
 }
 
