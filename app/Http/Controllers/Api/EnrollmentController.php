@@ -11,20 +11,21 @@ use Illuminate\Http\Request;
 class EnrollmentController extends Controller
 {
     // Daftar ke sebuah kelas
+    // Daftar ke sebuah kelas
     public function enroll(Request $request, Course $course)
     {
         $user = $request->user();
 
+        if ($user->role !== 'student') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Hanya akun Student yang dapat mendaftar ke kelas.',
+            ], 403);
+        }
+
         $existing = Enrollment::where('user_id', $user->id)
             ->where('course_id', $course->id)
             ->first();
-
-        if ($existing) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Anda sudah terdaftar di kelas ini.',
-            ], 409);
-        }
 
         $enrollment = Enrollment::create([
             'user_id' => $user->id,
