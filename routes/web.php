@@ -2,13 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
 // Landing Page & Katalog Kelas
 Route::view('/', 'home.index')->name('home');
-Route::view('/courses', 'courses.index')->name('courses.index');
+Route::get('/courses', function () {
+    $categories = \App\Models\Category::orderBy('name')->get();
+    return view('courses.index', compact('categories'));
+})->name('courses.index');
 Route::view('/courses/{slug}', 'courses.show')->name('courses.show');
 
 // Auth
