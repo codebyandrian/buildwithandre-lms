@@ -30,27 +30,15 @@
                     class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3.5 text-sm font-medium text-[#1D1D1F] focus:bg-white focus:outline-none focus:border-[#0071E3] focus:ring-4 focus:ring-[#0071E3]/10 transition">
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
-                    <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Kategori Kelas</label>
-                    <select id="form-course-category" required
-                        class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3.5 text-sm font-semibold text-[#1D1D1F] focus:bg-white focus:outline-none focus:border-[#0071E3] transition cursor-pointer">
-                        <option value="1">Web Development</option>
-                        <option value="2">UI/UX Design</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Tingkat Kesulitan</label>
-                    <select id="form-course-level" required
-                        class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3.5 text-sm font-semibold text-[#1D1D1F] focus:bg-white focus:outline-none focus:border-[#0071E3] transition cursor-pointer">
-                        <option value="beginner">Beginner</option>
-                        <option value="intermediate">Intermediate</option>
-                        <option value="advanced">Advanced</option>
-                    </select>
-                </div>
+           <div>
+                <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Kategori Kelas</label>
+                <select id="form-course-category" required
+                    class="w-full rounded-2xl bg-[#F5F7FA] border border-slate-200/80 px-4 py-3.5 text-sm font-semibold text-[#1D1D1F] focus:bg-white focus:outline-none focus:border-[#0071E3] transition cursor-pointer">
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}">{{ $category->name }}</option>
+                    @endforeach
+                </select>
             </div>
-
             <div>
                 <label class="block text-xs font-bold text-[#1D1D1F] mb-2">Deskripsi Lengkap Kelas</label>
                 <textarea id="form-course-description" rows="8" required

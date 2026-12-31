@@ -22,7 +22,10 @@ Route::view('/learn/{lessonId}', 'learning.watch')->name('learning.watch');
 // Verifikasi Sertifikat Publik
 Route::view('/verify', 'certificates.verify')->name('certificates.verify');
 
-Route::view('/mentor', 'mentor.index')->name('mentor.index');
+Route::get('/mentor', function () {
+    $categories = \App\Models\Category::orderBy('name')->get();
+    return view('mentor.index', compact('categories'));
+})->name('mentor.index');
 
 // Admin Dashboard
 Route::view('/admin', 'admin.dashboard')->name('admin.dashboard');
